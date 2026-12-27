@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FindIt Campus — Telkom University Lost &amp; Found</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: '#C81E25',
+            brandHover: '#A8171D',
+            canvas: '#FFFFFF',
+            sidebar: '#F8F8F7',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: #FFFFFF;
+      color: #111827;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Subtle Hover & Card Elevation */
+    .card-photo {
+      transition: transform 420ms var(--ease-out-expo);
+    }
+    .item-card:hover .card-photo {
+      transform: scale(1.04);
+    }
+
+    .item-card {
+      transition: border-color 200ms ease, box-shadow 260ms var(--ease-out-expo), transform 260ms var(--ease-out-expo);
+    }
+    .item-card:hover {
+      border-color: #D4D4D8;
+      box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.06);
+      transform: translateY(-2px);
+    }
+
+    /* Smooth View Transition */
+    #main-canvas {
+      transition: opacity 200ms var(--ease-out-expo), transform 200ms var(--ease-out-expo);
+      will-change: opacity, transform;
+    }
+    #main-canvas.view-out {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+
+    /* Stagger Fade */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up {
+      opacity: 0;
+      animation: fadeUp 300ms var(--ease-out-expo) forwards;
+    }
+    .card-removing {
+      transition: opacity 220ms ease, transform 220ms var(--ease-out-expo);
+      opacity: 0 !important;
+      transform: scale(0.96) !important;
+      pointer-events: none;
+    }
+
+    /* Mascot Animations */
+    @keyframes mascotFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .mascot-idle { animation: mascotFloat 3.6s ease-in-out infinite; }
+
+    @keyframes mascotPop {
+      0% { transform: scale(1) translateY(0); }
+      35% { transform: scale(1.07) translateY(-6px) rotate(-2deg); }
+      70% { transform: scale(0.98) translateY(1px) rotate(1deg); }
+      100% { transform: scale(1) translateY(0) rotate(0); }
+    }
+    .mascot-react { animation: mascotPop 400ms var(--ease-out-expo); }
+
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(6deg); }
+    }
+    .mascot-tail {
+      transform-origin: 86px 206px;
+      animation: tailWag 2.8s ease-in-out infinite;
+    }
+
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95%, 97% { transform: scaleY(0.08); }
+    }
+    .mascot-eyes {
+      transform-origin: 130px 92px;
+      animation: eyeBlink 4.8s ease-in-out infinite;
+    }
+
+    /* Slide-over Detail Drawer */
+    .drawer-backdrop {
+      opacity: 0;
+      transition: opacity 260ms var(--ease-out-expo);
+    }
+    .drawer-backdrop.open { opacity: 1; }
+
+    .drawer-panel {
+      transform: translateY(100%);
+      transition: transform 340ms var(--ease-out-expo);
+      will-change: transform;
+    }
+    @media (min-width: 768px) {
+      .drawer-panel { transform: translateX(100%); }
+    }
+    .drawer-panel.open { transform: translate(0, 0); }
+
+    /* Modal */
+    .modal-backdrop {
+      opacity: 0;
+      transition: opacity 240ms var(--ease-out-expo);
+    }
+    .modal-backdrop.open { opacity: 1; }
+
+    .modal-panel {
+      opacity: 0;
+      transform: scale(0.97) translateY(10px);
+      transition: opacity 260ms var(--ease-out-expo), transform 260ms var(--ease-out-expo);
+      will-change: opacity, transform;
+    }
+    .modal-panel.open {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    /* Inline Expand */
+    .expand-grid {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 280ms var(--ease-out-expo), opacity 220ms ease;
+    }
+    .expand-grid.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .expand-inner { overflow: hidden; }
+
+    /* Typing Dots */
+    @keyframes dotPulse {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.85); }
+      40% { opacity: 1; transform: scale(1); }
+    }
+    .typing-dot { animation: dotPulse 1.1s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    /* Toast */
+    #toast {
+      opacity: 0;
+      transform: translate(-50%, 14px);
+      transition: opacity 240ms var(--ease-out-expo), transform 240ms var(--ease-out-expo);
+      pointer-events: none;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Floating Tiger Mascot Helper */
+    #helper-card {
+      transform-origin: bottom right;
+      transition: opacity 260ms var(--ease-out-expo), transform 280ms var(--ease-out-expo);
+      will-change: opacity, transform;
+    }
+    #helper-card.helper-closed {
+      opacity: 0;
+      transform: scale(0.92) translateY(12px);
+      pointer-events: none;
+    }
+    #helper-fab {
+      transition: opacity 220ms var(--ease-out-expo), transform 240ms var(--ease-out-expo), box-shadow 200ms ease;
+    }
+    #helper-fab.fab-hidden {
+      opacity: 0;
+      transform: scale(0.85) translateY(8px);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-white text-neutral-900 flex flex-col lg:flex-row">
+
+  <!-- ==========================================
+       LEFT WORKSPACE SIDEBAR (DESKTOP)
+  ========================================== -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-[276px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-sidebar border-r border-neutral-200/80 select-none">
+    <!-- Top Brand + Telkom University Logo -->
+    <div class="px-5 pt-5 pb-4 border-b border-neutral-200/70">
+      <button onclick="switchView('beranda')" class="flex items-center gap-3 w-full text-left group focus:outline-none">
+        <img
+          src="https://commons.wikimedia.org/wiki/Special:FilePath/Logo_Telkom_University_potrait.png?width=160"
+          alt="Logo Telkom University"
+          class="h-10 w-auto object-contain shrink-0"
+          onerror="this.onerror=null;this.outerHTML=`<span class='w-9 h-9 rounded-xl bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0'>TU</span>`"
+        />
+        <div class="h-7 w-px bg-neutral-200"></div>
+        <div class="leading-tight min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[15px] font-bold tracking-[-0.02em] text-neutral-900 group-hover:text-brand transition-colors">FindIt</span>
+            <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-red-50 text-brand">CAMPUS</span>
+          </div>
+          <span class="block text-[11px] text-neutral-500 truncate mt-0.5">Telkom University</span>
+        </div>
+      </button>
+
+      <!-- Primary CTA right in the sidebar -->
+      <button onclick="openCreateModal('Dicari')" class="mt-4 w-full py-2.5 px-3.5 rounded-xl bg-brand hover:bg-brandHover active:scale-[0.98] text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Buat Laporan Baru</span>
+      </button>
+    </div>
+
+    <!-- Scrollable Sidebar Nav + Building Directory -->
+    <div class="flex-1 overflow-y-auto no-scrollbar px-3 py-4 space-y-6">
+      <!-- Main Menu -->
+      <div>
+        <p class="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Menu Utama</p>
+        <nav class="space-y-0.5">
+          <button data-snav="beranda" onclick="switchView('beranda')" class="snav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>Papan Laporan</span>
+            </span>
+            <span id="sb-all-count" class="text-[11px] font-mono text-neutral-400">7</span>
+          </button>
+
+          <button data-snav="laporan-saya" onclick="switchView('laporan-saya')" class="snav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>Laporan Saya</span>
+            </span>
+            <span id="sb-my-count" class="text-[11px] font-mono text-neutral-400">2</span>
+          </button>
+
+          <button data-snav="tersimpan" onclick="switchView('tersimpan')" class="snav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              <span>Tersimpan</span>
+            </span>
+            <span id="sb-saved-count" class="text-[11px] font-mono text-neutral-400">0</span>
+          </button>
+
+          <button data-snav="pos-keamanan" onclick="switchView('pos-keamanan')" class="snav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Pos Keamanan</span>
+            </span>
+            <span class="text-[11px] font-mono text-neutral-400">6</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Quick Campus Building & Parking Filter -->
+      <div id="sb-locations" class="space-y-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- Bottom Sidebar: Interactive Mascot Helper Trigger -->
+    <div class="p-3 border-t border-neutral-200/70 bg-white/70">
+      <button type="button" onclick="openFloatingHelper('sapa')" class="w-full rounded-2xl border border-neutral-200/90 hover:border-neutral-300 bg-white p-2.5 shadow-xs flex items-center gap-2.5 text-left transition-all group">
+        <div id="sb-mascot-wrap" class="w-10 h-11 shrink-0 mascot-idle">
+          <!-- SVG rendered here -->
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <p class="text-xs font-semibold text-neutral-900 group-hover:text-brand transition-colors truncate">Helper FindIt</p>
+          </div>
+          <p class="text-[11px] text-neutral-500 truncate mt-0.5">Klik untuk buka panduan</p>
+        </div>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==========================================
+       MOBILE TOP BAR (ONLY < LG)
+  ========================================== -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200/80 px-4 py-3">
+    <div class="flex items-center justify-between gap-3">
+      <button onclick="switchView('beranda')" class="flex items-center gap-2.5">
+        <img
+          src="https://commons.wikimedia.org/wiki/Special:FilePath/Logo_Telkom_University_potrait.png?width=140"
+          alt="Logo Telkom University"
+          class="h-8 w-auto object-contain"
+          onerror="this.style.display='none'"
+        />
+        <span class="h-5 w-px bg-neutral-200"></span>
+        <div class="text-left leading-tight">
+          <span class="block text-sm font-bold text-neutral-900">FindIt Campus</span>
+          <span class="block text-[10px] text-neutral-500">Telkom University</span>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleFloatingHelper()" class="w-9 h-9 rounded-full bg-neutral-100 border border-neutral-200 flex items-center justify-center overflow-hidden" aria-label="Buka helper maskot">
+          <div id="mobile-mascot-thumb" class="w-8 h-8"></div>
+        </button>
+        <button onclick="openCreateModal('Dicari')" class="px-3.5 py-2 rounded-full bg-brand text-white text-xs font-semibold shadow-xs">
+          + Lapor
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Strip -->
+    <div class="grid grid-cols-4 gap-1 mt-3 pt-2.5 border-t border-neutral-100">
+      <button data-mnav="beranda" onclick="switchView('beranda')" class="mnav-btn py-1.5 rounded-lg text-[11px] font-medium text-center transition-colors">Papan</button>
+      <button data-mnav="laporan-saya" onclick="switchView('laporan-saya')" class="mnav-btn py-1.5 rounded-lg text-[11px] font-medium text-center transition-colors">Laporan Saya</button>
+      <button data-mnav="tersimpan" onclick="switchView('tersimpan')" class="mnav-btn py-1.5 rounded-lg text-[11px] font-medium text-center transition-colors">Tersimpan</button>
+      <button data-mnav="pos-keamanan" onclick="switchView('pos-keamanan')" class="mnav-btn py-1.5 rounded-lg text-[11px] font-medium text-center transition-colors">Pos Satpam</button>
+    </div>
+  </header>
+
+  <!-- ==========================================
+       MAIN WORKSPACE CANVAS
+  ========================================== -->
+  <div class="flex-1 min-w-0 flex flex-col justify-between">
+    <main id="main-canvas" class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+      <!-- Dynamic view content rendered here -->
+    </main>
+
+    <footer class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 mt-8 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-400">
+      <div class="flex items-center gap-2.5">
+        <img
+          src="https://commons.wikimedia.org/wiki/Special:FilePath/Logo_Telkom_University_potrait.png?width=120"
+          alt="Telkom University"
+          class="h-6 w-auto object-contain opacity-80"
+          onerror="this.style.display='none'"
+        />
+        <span>FindIt Campus — Layanan Lost &amp; Found Telkom University</span>
+      </div>
+      <span class="font-mono text-[11px]">Tekan <kbd class="px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 border border-neutral-200">/</kbd> untuk cari cepat</span>
+    </footer>
+  </div>
+
+  <!-- ==========================================
+       SLIDE-OVER DETAIL DRAWER
+  ========================================== -->
+  <div id="detail-drawer-root" class="fixed inset-0 z-50 hidden">
+    <div id="detail-backdrop" onclick="closeDetailDrawer()" class="drawer-backdrop fixed inset-0 bg-neutral-900/40 backdrop-blur-[2px]"></div>
+    <aside id="detail-panel" class="drawer-panel fixed inset-x-0 bottom-0 md:inset-y-0 md:left-auto md:right-0 w-full md:w-[460px] max-h-[90dvh] md:max-h-none bg-white rounded-t-3xl md:rounded-none md:border-l border-neutral-200 shadow-2xl flex flex-col overflow-hidden"></aside>
+  </div>
+
+  <!-- ==========================================
+       CREATE REPORT MODAL
+  ========================================== -->
+  <div id="create-modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="create-backdrop" onclick="closeCreateModal()" class="modal-backdrop fixed inset-0 bg-neutral-900/40 backdrop-blur-[2px]"></div>
+    <div id="create-panel" class="modal-panel relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto no-scrollbar rounded-3xl bg-white border border-neutral-200/90 p-5 sm:p-6 shadow-2xl"></div>
+  </div>
+
+  <!-- ==========================================
+       FLOATING TIGER MASCOT HELPER (BOTTOM RIGHT)
+  ========================================== -->
+  <div id="floating-helper-root" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 flex flex-col items-end">
+    <!-- Expanded Interactive Helper Card -->
+    <div id="helper-card" class="w-[calc(100vw-2rem)] max-w-[350px] rounded-2xl bg-white border border-neutral-200/90 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.16)] overflow-hidden">
+      <!-- Rendered dynamically -->
+    </div>
+
+    <!-- Minimized Floating Tiger Mascot Trigger -->
+    <button id="helper-fab" type="button" onclick="toggleFloatingHelper(true)" class="fab-hidden mt-2 flex items-center gap-2.5 pl-2 pr-3.5 py-1.5 rounded-full bg-white hover:bg-neutral-50 border border-neutral-200/90 shadow-lg hover:shadow-xl active:scale-95 cursor-pointer">
+      <div id="helper-mascot-fab" class="w-10 h-11 shrink-0 mascot-idle"></div>
+      <div class="text-left leading-tight">
+        <span class="flex items-center gap-1.5 text-xs font-bold text-neutral-900">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Helper Kampus
+        </span>
+        <span class="block text-[10px] text-neutral-500">Butuh bantuan?</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- ==========================================
+       TOAST NOTIFICATION
+  ========================================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 z-[60] px-4 py-2.5 rounded-full bg-neutral-900 text-white shadow-lg text-xs font-medium flex items-center gap-2">
+    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Berhasil</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. DATA & STATE
+    // ==========================================
+    const CATEGORIES = [
+      'Semua Kategori',
+      'Kunci & Gantungan',
+      'Gadget & Elektronik',
+      'KTM, KTP & Dompet',
+      'Botol & Tumbler',
+      'Helm & Perlengkapan Motor',
+      'Kacamata & Jam Tangan',
+      'Tas, Buku & Alat Tulis',
+      'Jaket & Payung'
+    ];
+
+    const TELU_BUILDINGS = [
+      'GKU (Tokong Nanas)',
+      'TULT (Landmark Tower)',
+      'Open Library (Manterawu)',
+      'Grha Wiyata Cacuk (GWC)',
+      'Gedung Selaru (FIT)',
+      'Gedung Panambulai (FIF)',
+      'Gedung Sebatik (FIK)',
+      'Gedung Bangkit (Rektorat)',
+      'Masjid Syamsul Ulum (MSU)',
+      'Kantin Teknik & Asrama'
+    ];
+
+    const TELU_PARKINGS = [
+      'Parkiran TULT',
+      'Parkiran GKU / Gerbang Utama',
+      'Parkiran Gate 2 (Sukabirus)',
+      'Parkiran Gate 3 (Sukapura)',
+      'Parkiran Masjid Syamsul Ulum',
+      'Parkiran Asrama Putra / Putri'
+    ];
+
+    const LOCATIONS = ['Semua Lokasi', ...TELU_BUILDINGS, ...TELU_PARKINGS];
+
+    const LOCATION_CODES = {
+      'GKU (Tokong Nanas)': 'GKU-TN',
+      'TULT (Landmark Tower)': 'TULT',
+      'Open Library (Manterawu)': 'OPLIB',
+      'Grha Wiyata Cacuk (GWC)': 'GWC-AB',
+      'Gedung Selaru (FIT)': 'SLR-FIT',
+      'Gedung Panambulai (FIF)': 'PNB-FIF',
+      'Gedung Sebatik (FIK)': 'SBT-FIK',
+      'Gedung Bangkit (Rektorat)': 'BKT-REK',
+      'Masjid Syamsul Ulum (MSU)': 'MSU',
+      'Kantin Teknik & Asrama': 'KANTIN',
+      'Parkiran TULT': 'PKR-TULT',
+      'Parkiran GKU / Gerbang Utama': 'PKR-GKU',
+      'Parkiran Gate 2 (Sukabirus)': 'PKR-GT2',
+      'Parkiran Gate 3 (Sukapura)': 'PKR-GT3',
+      'Parkiran Masjid Syamsul Ulum': 'PKR-MSU',
+      'Parkiran Asrama Putra / Putri': 'PKR-ASR'
+    };
+
+    const PHOTO_PRESETS = [
+      { label: 'Kunci Motor', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kunci_Kontak_Sepeda_Motor.jpg?width=800' },
+      { label: 'AirPods / TWS', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/AirPods.jpg?width=800' },
+      { label: 'Tumbler', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Waterbottle.jpg?width=800' },
+      { label: 'Dompet & KTM', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Aarong_leather_wallet.jpg?width=800' },
+      { label: 'Helm Motor', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Arai_Vector_motorcycle_helmet.jpg?width=800' },
+      { label: 'Kacamata', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Black_Titanium_Frame_Eyeglasses,_JINS_MTF-16S-151B,_2.jpg?width=800' },
+      { label: 'Jam Tangan', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Wristwatch.jpg?width=800' },
+      { label: 'Powerbank', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Power_bank.JPG?width=800' },
+      { label: 'Tas Ransel', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Eastpak_Sugarbush_backpack_black.jpg?width=800' },
+      { label: 'Jaket / Hoodie', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Carhartt_Hooded_Jacket_(9808828856).jpg?width=800' },
+      { label: 'Payung Lipat', url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Folding_umbrella_01.jpg?width=800' }
+    ];
+
+    const SECURITY_POSTS = [
+      {
+        code: 'POS-UTAMA',
+        name: 'Pos Satpam Gerbang Utama & Gd. Bangkit',
+        building: 'Gerbang Depan Jl. Telekomunikasi, Samping Gedung Bangkit',
+        hours: 'Buka 24 Jam',
+        desc: 'Titik drop-box utama kampus Tel-U untuk penitipan barang temuan di luar jam kuliah & akhir pekan.',
+        phone: '022-7564-108'
+      },
+      {
+        code: 'POS-TULT',
+        name: 'Pos Keamanan Lobi TULT & Parkiran TULT',
+        building: 'Telkom University Landmark Tower Lt. 1, Dekat Lift Utama',
+        hours: '06:30 – 21:00 WIB (Senin – Sabtu)',
+        desc: 'Penanganan barang tertinggal di ruang kelas TULT (Lt. 1–19) serta area Parkiran TULT.',
+        phone: '022-7564-210'
+      },
+      {
+        code: 'OPLIB-3',
+        name: 'Meja Layanan Open Library (Manterawu)',
+        building: 'Gedung Manterawu Lantai 3, Pintu Masuk Oplib',
+        hours: '08:00 – 20:00 WIB (Senin – Sabtu)',
+        desc: 'Khusus penitipan laptop, charger, tumbler, dan KTM yang tertinggal di bilik baca Open Library.',
+        phone: '022-7564-315'
+      },
+      {
+        code: 'POS-GT2',
+        name: 'Pos Keamanan Gate 2 (Arah Sukabirus)',
+        building: 'Pintu Keluar Gate 2 & Area Parkiran Motor Sukabirus',
+        hours: 'Buka 24 Jam',
+        desc: 'Titik aman penitipan kunci motor tertinggal, helm, jas hujan, dan barang temuan area FIT & FIK.',
+        phone: '022-7564-402'
+      },
+      {
+        code: 'POS-GT3',
+        name: 'Pos Keamanan Gate 3 (Arah Sukapura)',
+        building: 'Pintu Masuk Gate 3 & Area Parkiran Asrama / Sukapura',
+        hours: 'Buka 24 Jam',
+        desc: 'Menangani barang temuan di sekitar Asrama Mahasiswa, Kantin Asrama, dan Parkiran Sukapura.',
+        phone: '022-7564-409'
+      },
+      {
+        code: 'GKU-01',
+        name: 'Sekretariat & Keamanan GKU (Tokong Nanas)',
+        building: 'Gedung Tokong Nanas Lantai 1, Sebelah Lobi Utama',
+        hours: '07:00 – 18:30 WIB (Senin – Jumat)',
+        desc: 'Penitipan barang tertinggal di ruang kelas GKU (Lt. 1–10) dan area Parkiran GKU.',
+        phone: '022-7564-512'
+      }
+    ];
+
+    const MASCOT_DIALOGS = {
+      default: {
+        title: 'Halo TelUtizen! Aku Helper FindIt',
+        text: 'Ada barang ketinggalan di gedung kuliah atau parkiran Tel-U? Pilih bantuan cepat di bawah biar langsung kuarahin!',
+        actions: []
+      },
+      sapa: {
+        title: 'Siap bantu di seluruh area Tel-U!',
+        text: 'Mulai dari TULT, Tokong Nanas, Open Library, sampai Parkiran Gate 2 & Gate 3 — aku bantu cari atau titip ke Pos Keamanan.',
+        actions: [
+          { label: '+ Buat Laporan', primary: true, onclick: "openCreateModal('Dicari')" }
+        ]
+      },
+      hilang: {
+        title: 'Barangmu hilang? Cek ini dulu:',
+        text: '1) Filter status "Ditemukan" sesuai gedung/parkiran terakhir kamu. 2) Kalau belum ada, buat laporan lengkap dengan ciri khususnya.',
+        actions: [
+          { label: 'Cek Barang Ditemukan', primary: true, onclick: "guideToFoundItems()" },
+          { label: 'Lapor Kehilangan', primary: false, onclick: "openCreateModal('Dicari')" }
+        ]
+      },
+      nemu: {
+        title: 'Makasih udah bantu sesama TelUtizen!',
+        text: 'Foto barang temuannya lalu posting di sini. Kalau buru-buru masuk kelas, titipkan saja ke Pos Satpam Gate / Lobi gedung terdekat.',
+        actions: [
+          { label: 'Posting Temuan', primary: true, onclick: "openCreateModal('Ditemukan')" },
+          { label: 'Lihat Pos Satpam', primary: false, onclick: "switchView('pos-keamanan')" }
+        ]
+      },
+      titip: {
+        title: 'Titip Aman di Pos Keamanan Tel-U',
+        text: 'Ada 6 titik pos resmi (Gerbang Utama, Lobi TULT, Open Library, Gate 2 Sukabirus, Gate 3 Sukapura, dan GKU Tokong Nanas).',
+        actions: [
+          { label: 'Buka Daftar Pos', primary: true, onclick: "switchView('pos-keamanan')" }
+        ]
+      },
+      klaim: {
+        title: 'Cara Klaim & Serah-Terima',
+        text: 'Klik kartu barang yang cocok → tekan "Ajukan Klaim" → sebutkan ciri khusus/NIM/isi barang untuk verifikasi → ambil di Pos Keamanan.',
+        actions: [
+          { label: 'Siap, Mengerti', primary: true, onclick: "selectHelperTopic('default')" }
+        ]
+      }
+    };
+
+    const state = {
+      currentView: 'beranda', // 'beranda' | 'laporan-saya' | 'tersimpan' | 'pos-keamanan'
+      isTransitioning: false,
+      viewMode: 'grid', // 'grid' | 'list'
+      search: '',
+      statusFilter: 'Semua',
+      categoryFilter: 'Semua Kategori',
+      locationFilter: 'Semua Lokasi',
+      savedIds: ['FI-208', 'FI-211'],
+      helperOpen: true,
+      mascotTopic: 'default',
+      customMascotImg: null,
+      activeItemId: null,
+      claimBoxOpen: false,
+      isTypingReply: false,
+      createType: 'Dicari',
+      createPhoto: PHOTO_PRESETS[0].url,
+      chats: {},
+      items: [
+        {
+          id: 'FI-213',
+          status: 'Dicari',
+          title: 'Kunci Motor Honda + Gantungan Kulit',
+          category: 'Kunci & Gantungan',
+          location: 'Parkiran Gate 2 (Sukabirus)',
+          code: 'PKR-GT2',
+          specificLocation: 'Barisan parkir motor dekat pos palang keluar Gate 2',
+          timeAgo: '18 mnt lalu',
+          dateStr: '14 Des · 16:35',
+          description: 'Kunci kontak sepeda motor Honda Vario dengan gantungan kulit warna cokelat tua dan ring besi kecil. Terakhir dipakai saat parkir siang.',
+          reporter: 'Raka Pratama',
+          faculty: 'S1 Teknik Informatika',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Kunci_Kontak_Sepeda_Motor.jpg?width=800',
+          isMine: true
+        },
+        {
+          id: 'FI-212',
+          status: 'Ditemukan',
+          title: 'Helm Full Face Hitam-Putih di Spion',
+          category: 'Helm & Perlengkapan Motor',
+          location: 'Parkiran TULT',
+          code: 'PKR-TULT',
+          specificLocation: 'Area parkir motor sisi barat dekat tangga masuk TULT',
+          timeAgo: '42 mnt lalu',
+          dateStr: '14 Des · 16:10',
+          description: 'Ditemukan helm jatuh di sela parkiran motor TULT. Visor bening masih mulus, sudah diamankan ke Pos Keamanan Lobi TULT agar tidak kehujanan.',
+          reporter: 'Dimas Saputra',
+          faculty: 'S1 Teknik Telekomunikasi',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Arai_Vector_motorcycle_helmet.jpg?width=800',
+          isMine: false
+        },
+        {
+          id: 'FI-211',
+          status: 'Ditemukan',
+          title: 'AirPods Putih + Charging Case',
+          category: 'Gadget & Elektronik',
+          location: 'Open Library (Manterawu)',
+          code: 'OPLIB',
+          specificLocation: 'Meja baca lantai 4 dekat jendela menghadap Danau Galau',
+          timeAgo: '1 jam lalu',
+          dateStr: '14 Des · 15:20',
+          description: 'Ditemukan satu set AirPods lengkap dengan case putih polos tanpa silikon pelindung. Saat ini sudah dititipkan di Meja Layanan Open Library Lt. 3.',
+          reporter: 'Nadia Salsabila',
+          faculty: 'S1 Desain Komunikasi Visual',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/AirPods.jpg?width=800',
+          isMine: false
+        },
+        {
+          id: 'FI-210',
+          status: 'Dicari',
+          title: 'Dompet Kulit Cokelat + KTM Tel-U',
+          category: 'KTM, KTP & Dompet',
+          location: 'TULT (Landmark Tower)',
+          code: 'TULT',
+          specificLocation: 'Ruang kelas TULT 07.04 atau selasar lift lantai 7',
+          timeAgo: '2 jam lalu',
+          dateStr: '14 Des · 14:40',
+          description: 'Dompet kulit lipat warna cokelat berisi KTM Telkom University a.n. Raka Pratama, KTP, dan kartu Flazz. Mohon info jika menemukan.',
+          reporter: 'Raka Pratama',
+          faculty: 'S1 Teknik Informatika',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Aarong_leather_wallet.jpg?width=800',
+          isMine: true
+        },
+        {
+          id: 'FI-209',
+          status: 'Ditemukan',
+          title: 'Tumbler Stainless Tutup Ulir',
+          category: 'Botol & Tumbler',
+          location: 'GKU (Tokong Nanas)',
+          code: 'GKU-TN',
+          specificLocation: 'Ruang kelas GKU 04.08 baris tengah',
+          timeAgo: '3 jam lalu',
+          dateStr: '14 Des · 13:15',
+          description: 'Botol minum stainless tertinggal di bawah kursi setelah perkuliahan selesai. Sudah dititipkan di Sekretariat Lantai 1 Gedung Tokong Nanas.',
+          reporter: 'Bagas Mahendra',
+          faculty: 'S1 Teknik Elektro',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Waterbottle.jpg?width=800',
+          isMine: false
+        },
+        {
+          id: 'FI-208',
+          status: 'Ditemukan',
+          title: 'Kacamata Frame Hitam Tipis',
+          category: 'Kacamata & Jam Tangan',
+          location: 'Gedung Selaru (FIT)',
+          code: 'SLR-FIT',
+          specificLocation: 'Lab Komputer Lantai 2 sebelah monitor ujung',
+          timeAgo: '4 jam lalu',
+          dateStr: '14 Des · 12:10',
+          description: 'Kacamata minus dengan frame hitam titanium tipis tertinggal di meja praktikum. Disimpan di ruang asisten lab Gedung Selaru.',
+          reporter: 'Siti Rahma',
+          faculty: 'D3 Sistem Informasi',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Black_Titanium_Frame_Eyeglasses,_JINS_MTF-16S-151B,_2.jpg?width=800',
+          isMine: false
+        },
+        {
+          id: 'FI-207',
+          status: 'Dicari',
+          title: 'Jam Tangan Analog Strap Hitam',
+          category: 'Kacamata & Jam Tangan',
+          location: 'Masjid Syamsul Ulum (MSU)',
+          code: 'MSU',
+          specificLocation: 'Area tempat wudhu putra sisi selatan',
+          timeAgo: '5 jam lalu',
+          dateStr: '14 Des · 11:45',
+          description: 'Dilepas saat berwudhu menjelang Dzuhur dan lupa dipakai kembali. Dial putih dengan jarum tipis, tali kulit hitam.',
+          reporter: 'Fajar Nugroho',
+          faculty: 'S1 Teknik Industri',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Wristwatch.jpg?width=800',
+          isMine: false
+        },
+        {
+          id: 'FI-206',
+          status: 'Ditemukan',
+          title: 'Tas Ransel Hitam + Buku Catatan Kalkulus',
+          category: 'Tas, Buku & Alat Tulis',
+          location: 'Grha Wiyata Cacuk (GWC)',
+          code: 'GWC-AB',
+          specificLocation: 'Gazebo depan Grha Wiyata Cacuk-A',
+          timeAgo: 'Kemarin',
+          dateStr: '13 Des · 17:10',
+          description: 'Tas ransel hitam tertinggal di bangku gazebo sore hari. Di dalamnya ada binder catatan dan tempat pensil. Diamankan di Pos Satpam Gerbang Utama.',
+          reporter: 'Aulia Putri',
+          faculty: 'S1 Administrasi Bisnis',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Eastpak_Sugarbush_backpack_black.jpg?width=800',
+          isMine: false
+        },
+        {
+          id: 'FI-205',
+          status: 'Dicari',
+          title: 'Powerbank 10000mAh + Kabel USB',
+          category: 'Gadget & Elektronik',
+          location: 'Gedung Panambulai (FIF)',
+          code: 'PNB-FIF',
+          specificLocation: 'Selasar lantai 2 dekat colokan dinding',
+          timeAgo: 'Kemarin',
+          dateStr: '13 Des · 15:00',
+          description: 'Tertinggal saat sedang mengisi daya sambil menunggu kelas sore di Gedung Panambulai. Masih terpasang kabel pendek warna hitam.',
+          reporter: 'Kevin Wijaya',
+          faculty: 'S1 Rekayasa Perangkat Lunak',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Power_bank.JPG?width=800',
+          isMine: false
+        },
+        {
+          id: 'FI-204',
+          status: 'Dicari',
+          title: 'Jaket Hoodie Cokelat Tebal',
+          category: 'Jaket & Payung',
+          location: 'Gedung Sebatik (FIK)',
+          code: 'SBT-FIK',
+          specificLocation: 'Studio gambar lantai 3 dekat balkon danau',
+          timeAgo: 'Kemarin',
+          dateStr: '13 Des · 13:20',
+          description: 'Jaket hoodie bahan kanvas cokelat tertinggal di sandaran kursi studio setelah kelas pagi. Ukuran L.',
+          reporter: 'Tari Lestari',
+          faculty: 'S1 Kriya Tekstil & Fashion',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Carhartt_Hooded_Jacket_(9808828856).jpg?width=800',
+          isMine: false
+        },
+        {
+          id: 'FI-203',
+          status: 'Selesai',
+          title: 'Payung Lipat Hitam Polos',
+          category: 'Jaket & Payung',
+          location: 'Parkiran Gate 3 (Sukapura)',
+          code: 'PKR-GT3',
+          specificLocation: 'Pos penjagaan pintu masuk Gate 3 Sukapura',
+          timeAgo: '2 hari lalu',
+          dateStr: '12 Des · 16:50',
+          description: 'Payung lipat warna hitam sudah dikonfirmasi ciri-cirinya dan berhasil diambil kembali oleh pemiliknya di Pos Keamanan Gate 3.',
+          reporter: 'Dina Kusuma',
+          faculty: 'S1 Manajemen Bisnis',
+          img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Folding_umbrella_01.jpg?width=800',
+          isMine: false
+        }
+      ]
+    };
+
+    // ==========================================
+    // 2. EXPRESSIVE CHIBI TIGER MASCOT SVG
+    // ==========================================
+    function renderMascotVisual() {
+      if (state.customMascotImg) {
+        return `<img src="${state.customMascotImg}" alt="Maskot FindIt Campus" class="w-full h-full object-contain" />`;
+      }
+      return `
+        <svg viewBox="0 0 260 280" class="w-full h-full overflow-visible select-none" xmlns="http://www.w3.org/2000/svg" aria-label="Maskot Harimau FindIt Campus">
+          <defs>
+            <linearGradient id="furGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FFA630"/>
+              <stop offset="65%" stop-color="#F5931E"/>
+              <stop offset="100%" stop-color="#E37712"/>
+            </linearGradient>
+            <linearGradient id="irisGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3E1E04"/>
+              <stop offset="32%" stop-color="#9A4506"/>
+              <stop offset="68%" stop-color="#F59E0B"/>
+              <stop offset="100%" stop-color="#FFE042"/>
+            </linearGradient>
+            <linearGradient id="blazerGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#A81E22"/>
+              <stop offset="100%" stop-color="#7D1317"/>
+            </linearGradient>
+            <linearGradient id="buckleGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F1F3F5"/>
+              <stop offset="50%" stop-color="#C8CDD3"/>
+              <stop offset="100%" stop-color="#9AA1AA"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="132" cy="264" rx="50" ry="7" fill="#111827" opacity="0.08"/>
+          <g class="mascot-tail">
+            <path d="M88 214 C50 222, 22 200, 26 168 C28 152, 46 150, 48 166 C50 184, 65 196, 92 195 Z" fill="url(#furGrad)" stroke="#181414" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M27 174 L43 171 L41 180 L28 183 Z" fill="#181414"/>
+            <path d="M34 195 L49 187 L53 195 L40 204 Z" fill="#181414"/>
+            <path d="M56 211 L65 196 L73 198 L66 213 Z" fill="#181414"/>
+          </g>
+          <g stroke="#181414" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M138 202 L166 202 L171 240 C172 252, 156 258, 144 252 L134 226 Z" fill="#262629"/>
+            <path d="M142 239 Q156 244 169 237" fill="none" stroke="#F5931E" stroke-width="3.2"/>
+            <path d="M141 241 C146 255, 169 258, 171 242 C164 246, 149 246, 141 241 Z" fill="#19191B"/>
+            <path d="M90 198 C86 216, 92 232, 102 246 C106 254, 128 258, 134 246 C138 236, 136 222, 138 202 Z" fill="#262629"/>
+            <path d="M95 207 C108 199, 127 204, 127 219 C127 230, 107 234, 96 224 C91 219, 91 211, 95 207 Z" fill="#343439" stroke="#181414" stroke-width="2.4"/>
+            <path d="M101 236 Q118 242 134 236" fill="none" stroke="#F5931E" stroke-width="3.4"/>
+            <path d="M101 239 C103 256, 129 258, 134 242 C125 246, 110 245, 101 239 Z" fill="#19191B"/>
+          </g>
+          <g stroke="#181414" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M84 156 C66 144, 56 118, 56 92 L78 90 C80 112, 87 128, 98 140 Z" fill="url(#blazerGrad)"/>
+            <rect x="55" y="83" width="23" height="10" rx="3" fill="#F5931E" stroke="#181414" stroke-width="2.8"/>
+            <path d="M47 71 C46 57, 60 51, 72 53 C81 55, 84 65, 81 76 C78 83, 69 86, 59 85 C50 84, 47 78, 47 71 Z" fill="#232225"/>
+            <path d="M55 62 V72 M63 60 V71 M71 62 V71" stroke="#4D4B52" stroke-width="2"/>
+          </g>
+          <g stroke="#181414" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M168 152 C185 158, 198 174, 194 192 L175 188 C178 176, 172 167, 162 162 Z" fill="url(#blazerGrad)"/>
+            <circle cx="185" cy="194" r="12" fill="#232225"/>
+          </g>
+          <g stroke="#181414" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M104 146 L154 146 L158 198 L100 198 Z" fill="#FFFFFF"/>
+            <path d="M97 188 Q129 194 161 188 L163 202 Q129 208 95 202 Z" fill="#A61C24"/>
+            <rect x="116" y="187" width="26" height="17" rx="3" fill="url(#buckleGrad)" stroke="#181414" stroke-width="2.6"/>
+            <path d="M84 148 L108 148 L101 198 L82 214 L67 204 L76 168 Z" fill="url(#blazerGrad)"/>
+            <path d="M150 148 L174 148 L184 176 L190 212 L166 214 L156 194 Z" fill="url(#blazerGrad)"/>
+            <circle cx="167" cy="186" r="2.7" fill="#F4C430" stroke="#181414" stroke-width="1.4"/>
+            <circle cx="171" cy="196" r="2.7" fill="#F4C430" stroke="#181414" stroke-width="1.4"/>
+            <circle cx="175" cy="206" r="2.7" fill="#F4C430" stroke="#181414" stroke-width="1.4"/>
+          </g>
+          <g>
+            <path d="M74 58 L64 18 C62 11, 71 8, 79 14 L106 34 Z" fill="url(#furGrad)" stroke="#181414" stroke-width="3.4" stroke-linejoin="round"/>
+            <path d="M76 48 L72 24 L94 36 Z" fill="#FFF1D6"/>
+            <path d="M186 58 L196 18 C198 11, 189 8, 181 14 L154 34 Z" fill="url(#furGrad)" stroke="#181414" stroke-width="3.4" stroke-linejoin="round"/>
+            <path d="M184 48 L188 24 L166 36 Z" fill="#FFF1D6"/>
+            <path d="M56 96 C54 48, 86 26, 130 26 C174 26, 206 48, 204 96 C210 105, 207 118, 196 124 C190 144, 164 156, 130 156 C96 156, 70 144, 64 124 C53 118, 50 105, 56 96 Z" fill="url(#furGrad)" stroke="#181414" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M63 108 C56 114, 58 122, 66 125 C73 144, 98 155, 130 155 C162 155, 187 144, 194 125 C202 122, 204 114, 197 108 C184 98, 165 98, 146 105 C139 95, 136 86, 130 86 C124 86, 121 95, 114 105 C95 98, 76 98, 63 108 Z" fill="#FFFFFF"/>
+            <path d="M112 36 Q130 31 148 36 L145 45 Q130 41 115 45 Z" fill="#181414"/>
+            <path d="M58 70 L78 75 L61 84 Z" fill="#181414"/>
+            <path d="M202 70 L182 75 L199 84 Z" fill="#181414"/>
+            <path d="M56 96 C54 48, 86 26, 130 26 C174 26, 206 48, 204 96 C210 105, 207 118, 196 124 C190 144, 164 156, 130 156 C96 156, 70 144, 64 124 C53 118, 50 105, 56 96 Z" fill="none" stroke="#181414" stroke-width="3.5" stroke-linejoin="round"/>
+            <g class="mascot-eyes">
+              <ellipse cx="97" cy="92" rx="26" ry="27" fill="#FFFFFF" stroke="#181414" stroke-width="3"/>
+              <path d="M68 80 C75 61, 108 58, 121 76 C109 66, 82 67, 71 84 Z" fill="#181414"/>
+              <ellipse cx="101" cy="94" rx="15" ry="17" fill="url(#irisGrad)" stroke="#181414" stroke-width="2.2"/>
+              <ellipse cx="101" cy="92" rx="7" ry="8.5" fill="#1A0D04"/>
+              <circle cx="94" cy="84" r="5" fill="#FFFFFF"/>
+              <ellipse cx="163" cy="92" rx="26" ry="27" fill="#FFFFFF" stroke="#181414" stroke-width="3"/>
+              <path d="M192 80 C185 61, 152 58, 139 76 C151 66, 178 67, 189 84 Z" fill="#181414"/>
+              <ellipse cx="159" cy="94" rx="15" ry="17" fill="url(#irisGrad)" stroke="#181414" stroke-width="2.2"/>
+              <ellipse cx="159" cy="92" rx="7" ry="8.5" fill="#1A0D04"/>
+              <circle cx="153" cy="84" r="5" fill="#FFFFFF"/>
+            </g>
+            <path d="M124 109 Q130 107 136 109 L130 115 Z" fill="#F4A2B0" stroke="#181414" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M112 120 C121 116, 139 116, 148 120 C148 139, 139 146, 130 146 C121 146, 112 139, 112 120 Z" fill="#6B141A" stroke="#181414" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M118 136 C123 130, 137 130, 142 136 C138 144, 122 144, 118 136 Z" fill="#EB5763"/>
+            <path d="M116 120 L119 127 L123 120 Z" fill="#FFFFFF" stroke="#181414" stroke-width="1.2"/>
+            <path d="M137 120 L141 127 L144 120 Z" fill="#FFFFFF" stroke="#181414" stroke-width="1.2"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    // ==========================================
+    // 3. HELPERS & UI ATOMS
+    // ==========================================
+    function imgFallbackSvg(label) {
+      const text = encodeURIComponent((label || 'Foto').slice(0, 16));
+      return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23F4F4F5'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2371717A' font-family='sans-serif' font-size='13'>${text}</text></svg>`;
+    }
+
+    function renderImg(src, alt, cls = 'w-full h-full object-cover object-center') {
+      const safeAlt = (alt || 'Barang').replace(/'/g, '');
+      return `<img src="${src}" alt="${safeAlt}" loading="lazy" onerror="this.onerror=null;this.src='${imgFallbackSvg(safeAlt)}'" class="${cls}" />`;
+    }
+
+    function renderStatusBadge(status) {
+      if (status === 'Dicari') {
+        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 text-red-700 border border-red-100"><span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>Dicari</span>`;
+      }
+      if (status === 'Ditemukan') {
+        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Ditemukan</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-neutral-100 text-neutral-600 border border-neutral-200/70"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Selesai</span>`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function copyText(text, msg = 'Disalin ke clipboard') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg);
+      } catch (e) {
+        showToast('Gagal menyalin');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function toggleSave(id, e) {
+      if (e) e.stopPropagation();
+      const idx = state.savedIds.indexOf(id);
+      if (idx === -1) {
+        state.savedIds.push(id);
+        showToast('Disimpan ke daftar Tersimpan');
+      } else {
+        state.savedIds.splice(idx, 1);
+        showToast('Dihapus dari Tersimpan');
+      }
+      syncSidebarAndNav();
+      renderViewContent();
+    }
+
+    // ==========================================
+    // 4. SIDEBAR & NAVIGATION SYNC
+    // ==========================================
+    function syncSidebarAndNav() {
+      // Desktop Sidebar Nav
+      document.querySelectorAll('.snav-btn').forEach(btn => {
+        const active = btn.dataset.snav === state.currentView;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-neutral-900', active);
+        btn.classList.toggle('shadow-xs', active);
+        btn.classList.toggle('border', active);
+        btn.classList.toggle('border-neutral-200/80', active);
+        btn.classList.toggle('text-neutral-600', !active);
+        btn.classList.toggle('hover:bg-neutral-200/50', !active);
+      });
+
+      // Mobile Nav
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.mnav === state.currentView;
+        btn.classList.toggle('bg-neutral-900', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-neutral-600', !active);
+      });
+
+      // Counters
+      const allC = document.getElementById('sb-all-count');
+      const myC = document.getElementById('sb-my-count');
+      const savedC = document.getElementById('sb-saved-count');
+      if (allC) allC.textContent = state.items.length;
+      if (myC) myC.textContent = state.items.filter(i => i.isMine).length;
+      if (savedC) savedC.textContent = state.savedIds.length;
+
+      // Sidebar Buildings & Parkings List
+      const locWrap = document.getElementById('sb-locations');
+      if (locWrap) {
+        const renderLocBtn = (loc, label) => {
+          const count = loc === 'Semua Lokasi'
+            ? state.items.length
+            : state.items.filter(i => i.location === loc).length;
+          const active = state.currentView === 'beranda' && state.locationFilter === loc;
+          return `
+            <button onclick="selectSidebarLocation('${loc}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${active ? 'bg-red-50 text-brand font-semibold' : 'text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-900'}">
+              <span class="truncate flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0 ${active ? 'bg-brand' : 'bg-neutral-300'}"></span>
+                <span class="truncate">${label}</span>
+              </span>
+              <span class="font-mono text-[11px] shrink-0 ml-1 ${active ? 'text-brand' : 'text-neutral-400'}">${count}</span>
+            </button>
+          `;
+        };
+
+        locWrap.innerHTML = `
+          <div>
+            <p class="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Gedung Kampus Tel-U</p>
+            <div class="space-y-0.5">
+              ${renderLocBtn('Semua Lokasi', 'Semua Area Tel-U')}
+              ${TELU_BUILDINGS.map(b => renderLocBtn(b, b)).join('')}
+            </div>
+          </div>
+
+          <div>
+            <p class="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Area Parkiran Tel-U</p>
+            <div class="space-y-0.5">
+              ${TELU_PARKINGS.map(p => renderLocBtn(p, p)).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Mascot slots
+      const sbSlot = document.getElementById('sb-mascot-wrap');
+      const mobSlot = document.getElementById('mobile-mascot-thumb');
+      const fabSlot = document.getElementById('helper-mascot-fab');
+      if (sbSlot) sbSlot.innerHTML = renderMascotVisual();
+      if (mobSlot) mobSlot.innerHTML = renderMascotVisual();
+      if (fabSlot) fabSlot.innerHTML = renderMascotVisual();
+    }
+
+    function selectSidebarLocation(loc) {
+      state.locationFilter = loc;
+      if (state.currentView !== 'beranda') {
+        switchView('beranda');
+      } else {
+        syncSidebarAndNav();
+        renderFeedArea();
+      }
+    }
+
+    function switchView(viewName) {
+      if (state.currentView === viewName || state.isTransitioning) return;
+      state.isTransitioning = true;
+      state.currentView = viewName;
+      syncSidebarAndNav();
+
+      const canvas = document.getElementById('main-canvas');
+      canvas.classList.add('view-out');
+
+      setTimeout(() => {
+        renderViewContent();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        requestAnimationFrame(() => {
+          canvas.classList.remove('view-out');
+          state.isTransitioning = false;
+        });
+      }, 170);
+    }
+
+    // ==========================================
+    // 5. FLOATING TIGER MASCOT HELPER
+    // ==========================================
+    function toggleFloatingHelper(forceState) {
+      state.helperOpen = typeof forceState === 'boolean' ? forceState : !state.helperOpen;
+      syncHelperVisibility();
+      if (state.helperOpen) {
+        renderFloatingHelper(true);
+      }
+    }
+
+    function openFloatingHelper(topic = 'default') {
+      state.mascotTopic = topic;
+      state.helperOpen = true;
+      renderFloatingHelper(true);
+      syncHelperVisibility();
+    }
+
+    function syncHelperVisibility() {
+      const card = document.getElementById('helper-card');
+      const fab = document.getElementById('helper-fab');
+      if (!card || !fab) return;
+
+      if (state.helperOpen) {
+        card.classList.remove('helper-closed');
+        fab.classList.add('fab-hidden');
+      } else {
+        card.classList.add('helper-closed');
+        fab.classList.remove('fab-hidden');
+      }
+    }
+
+    function selectHelperTopic(topic) {
+      state.mascotTopic = topic;
+      renderFloatingHelper(true);
+    }
+
+    function renderFloatingHelper(pop = false) {
+      const card = document.getElementById('helper-card');
+      if (!card) return;
+
+      const data = MASCOT_DIALOGS[state.mascotTopic] || MASCOT_DIALOGS.default;
+      const choices = [
+        { topic: 'hilang', label: 'Barangku hilang' },
+        { topic: 'nemu', label: 'Aku nemu barang' },
+        { topic: 'titip', label: 'Titip Pos Satpam' },
+        { topic: 'klaim', label: 'Cara klaim aman' },
+      ];
+
+      card.innerHTML = `
+        <!-- Top Bar with Tiger Mascot -->
+        <div class="px-4 pt-3.5 pb-3 bg-gradient-to-r from-red-50/80 via-amber-50/40 to-white border-b border-neutral-100 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="selectHelperTopic('sapa')" title="Sapa maskot" class="w-14 h-16 shrink-0 focus:outline-none cursor-pointer ${pop ? 'mascot-react' : 'mascot-idle'}">
+              ${renderMascotVisual()}
+            </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-brand">Helper FindIt</span>
+              </div>
+              <h3 class="text-[13px] font-bold text-neutral-900 leading-snug mt-0.5">${data.title}</h3>
+            </div>
+          </div>
+
+          <button type="button" onclick="toggleFloatingHelper(false)" title="Kecilkan helper" class="w-7 h-7 rounded-lg hover:bg-neutral-200/70 flex items-center justify-center text-neutral-500 hover:text-neutral-800 shrink-0 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+          </button>
+        </div>
+
+        <!-- Helper Speech & Actions -->
+        <div class="p-3.5 space-y-3">
+          <p class="text-xs text-neutral-600 leading-relaxed bg-neutral-50 border border-neutral-100 rounded-xl p-3">${data.text}</p>
+
+          ${data.actions.length > 0 ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${data.actions.map(act => `
+                <button type="button" onclick="${act.onclick}" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all active:scale-[0.98] ${act.primary ? 'bg-brand hover:bg-brandHover text-white shadow-xs' : 'bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-800'}">
+                  ${act.label}
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Butuh bantuan apa?</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${choices.map(ch => {
+                const active = state.mascotTopic === ch.topic;
+                return `
+                  <button type="button" onclick="selectHelperTopic('${ch.topic}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-medium border text-left transition-all ${active ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400'}">
+                    ${ch.label}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-neutral-100 flex items-center justify-between text-[10px] text-neutral-400">
+            <span>Punya gambar PNG maskot?</span>
+            <label class="font-medium text-neutral-600 hover:text-brand cursor-pointer underline underline-offset-2">
+              Ganti PNG
+              <input type="file" accept="image/*" onchange="handleCustomMascotPng(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleCustomMascotPng(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.customMascotImg = ev.target.result;
+        syncSidebarAndNav();
+        renderFloatingHelper(true);
+        showToast('Gambar maskot diperbarui');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function guideToFoundItems() {
+      state.statusFilter = 'Ditemukan';
+      state.locationFilter = 'Semua Lokasi';
+      if (state.currentView !== 'beranda') {
+        switchView('beranda');
+      } else {
+        renderViewContent();
+        syncSidebarAndNav();
+      }
+      showToast('Menampilkan barang berstatus Ditemukan');
+    }
+
+    // ==========================================
+    // 6. FILTERING & CARD RENDERERS
+    // ==========================================
+    function getFilteredItems() {
+      const q = state.search.trim().toLowerCase();
+      return state.items.filter(item => {
+        const matchQ = !q ||
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.location.toLowerCase().includes(q) ||
+          item.id.toLowerCase().includes(q);
+        const matchStatus = state.statusFilter === 'Semua' || item.status === state.statusFilter;
+        const matchCat = state.categoryFilter === 'Semua Kategori' || item.category === state.categoryFilter;
+        const matchLoc = state.locationFilter === 'Semua Lokasi' || item.location === state.locationFilter;
+        return matchQ && matchStatus && matchCat && matchLoc;
+      });
+    }
+
+    function renderGridCard(item, idx = 0, showOwnerActions = false) {
+      const delay = Math.min(idx * 30, 180);
+      const isSaved = state.savedIds.includes(item.id);
+      return `
+        <article id="card-${item.id}" onclick="openDetailDrawer('${item.id}')" style="animation-delay:${delay}ms" class="item-card fade-up cursor-pointer rounded-2xl border border-neutral-200/80 bg-white overflow-hidden flex flex-col">
+          <!-- Photo -->
+          <div class="relative aspect-[16/10] bg-neutral-100 overflow-hidden">
+            <div class="card-photo w-full h-full">
+              ${renderImg(item.img, item.title)}
+            </div>
+            <span class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-neutral-900/75 backdrop-blur-sm text-white font-mono text-[10px] font-medium">
+              ${item.code}
+            </span>
+            ${!showOwnerActions ? `
+              <button onclick="toggleSave('${item.id}', event)" aria-label="Simpan" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-lg bg-white/90 hover:bg-white backdrop-blur-sm flex items-center justify-center shadow-xs transition-transform active:scale-90">
+                <svg class="w-3.5 h-3.5 ${isSaved ? 'fill-brand text-brand' : 'text-neutral-600'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- Meta & Body -->
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                ${renderStatusBadge(item.status)}
+                <span class="font-mono text-[11px] text-neutral-400">#${item.id}</span>
+              </div>
+              <h3 class="text-[14px] font-semibold tracking-[-0.01em] text-neutral-900 leading-snug line-clamp-1">${item.title}</h3>
+              <p class="text-xs text-neutral-500 mt-1 line-clamp-2 leading-relaxed">${item.description}</p>
+            </div>
+
+            <div class="mt-3.5 pt-3 border-t border-neutral-100">
+              <div class="flex items-center justify-between text-[11px] text-neutral-500">
+                <span class="truncate font-medium text-neutral-700">${item.location}</span>
+                <span class="shrink-0 text-neutral-400">${item.timeAgo}</span>
+              </div>
+
+              ${showOwnerActions ? `
+                <div onclick="event.stopPropagation()" class="mt-3 flex items-center gap-2">
+                  <button onclick="toggleOwnerStatus('${item.id}')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition-colors ${item.status === 'Selesai' ? 'bg-neutral-100 hover:bg-neutral-200 text-neutral-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                    ${item.status === 'Selesai' ? 'Buka lagi' : 'Tandai selesai'}
+                  </button>
+                  <button onclick="deleteReport('${item.id}')" class="py-1.5 px-3 rounded-lg text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition-colors">
+                    Hapus
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTableRow(item, idx = 0) {
+      const delay = Math.min(idx * 22, 160);
+      return `
+        <article id="card-${item.id}" onclick="openDetailDrawer('${item.id}')" style="animation-delay:${delay}ms" class="fade-up group cursor-pointer flex items-center gap-3.5 px-3.5 py-3 border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50 transition-colors">
+          <div class="w-12 h-12 rounded-lg overflow-hidden bg-neutral-100 shrink-0">
+            ${renderImg(item.img, item.title)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[11px] text-neutral-400">#${item.id}</span>
+              <h3 class="text-[13px] font-semibold text-neutral-900 group-hover:text-brand transition-colors truncate">${item.title}</h3>
+            </div>
+            <p class="text-xs text-neutral-500 truncate mt-0.5">${item.location} · ${item.specificLocation}</p>
+          </div>
+          <div class="hidden sm:block shrink-0 text-right mr-2">
+            <span class="block text-xs font-medium text-neutral-700">${item.reporter}</span>
+            <span class="block text-[11px] text-neutral-400">${item.timeAgo}</span>
+          </div>
+          <div class="shrink-0">
+            ${renderStatusBadge(item.status)}
+          </div>
+        </article>
+      `;
+    }
+
+    // ==========================================
+    // 7. WORKSPACE VIEWS
+    // ==========================================
+    function renderBeranda() {
+      const dicariCount = state.items.filter(i => i.status === 'Dicari').length;
+      const ditemukanCount = state.items.filter(i => i.status === 'Ditemukan').length;
+      const filtered = getFilteredItems();
+
+      return `
+        <div class="space-y-5">
+          <!-- Clean Workspace Page Header (No Top Banner) -->
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-neutral-200/80">
+            <div>
+              <div class="flex items-center gap-2 text-xs text-neutral-500 mb-1">
+                <span class="font-medium text-neutral-900">${state.locationFilter === 'Semua Lokasi' ? 'Seluruh Area Kampus' : state.locationFilter}</span>
+                <span>·</span>
+                <span><strong class="text-red-600 font-semibold">${dicariCount}</strong> dicari</span>
+                <span>·</span>
+                <span><strong class="text-emerald-600 font-semibold">${ditemukanCount}</strong> ditemukan</span>
+              </div>
+              <h1 class="text-2xl font-bold tracking-[-0.025em] text-neutral-900">Papan Barang Hilang &amp; Temuan</h1>
+            </div>
+
+            <!-- Inline Search + Grid/List Toggle -->
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <div class="flex-1 sm:w-64 flex items-center bg-neutral-100/90 focus-within:bg-white border border-neutral-200/70 focus-within:border-neutral-400 rounded-xl px-3 py-2 transition-all">
+                <svg class="w-3.5 h-3.5 text-neutral-400 shrink-0 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="workspace-search" type="text" value="${state.search}" oninput="handleSearch(this.value)" placeholder="Cari barang, gedung, ID..." class="w-full bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 outline-none" />
+                ${state.search ? `<button onclick="clearSearch()" class="text-neutral-400 hover:text-neutral-700 ml-1"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` : ''}
+              </div>
+
+              <div class="flex items-center p-0.5 rounded-xl bg-neutral-100 border border-neutral-200/60 shrink-0">
+                <button onclick="setViewMode('grid')" title="Grid" class="p-1.5 rounded-lg transition-colors ${state.viewMode === 'grid' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-400 hover:text-neutral-700'}">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                </button>
+                <button onclick="setViewMode('list')" title="Daftar" class="p-1.5 rounded-lg transition-colors ${state.viewMode === 'list' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-400 hover:text-neutral-700'}">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Filter Bar (Linear-style Segmented Status + Selects) -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex items-center p-1 rounded-xl bg-neutral-100/90 border border-neutral-200/60">
+              ${['Semua', 'Dicari', 'Ditemukan', 'Selesai'].map(st => {
+                const active = state.statusFilter === st;
+                return `
+                  <button onclick="setStatusFilter('${st}')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${active ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500 hover:text-neutral-900'}">
+                    ${st}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <select onchange="state.categoryFilter = this.value; renderFeedArea()" class="bg-white border border-neutral-200 rounded-xl px-3 py-1.5 text-xs font-medium text-neutral-700 outline-none">
+                ${CATEGORIES.map(c => `<option value="${c}" ${state.categoryFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+
+              <!-- Mobile Location Filter (Desktop uses left sidebar) -->
+              <select onchange="state.locationFilter = this.value; syncSidebarAndNav(); renderFeedArea()" class="lg:hidden bg-white border border-neutral-200 rounded-xl px-3 py-1.5 text-xs font-medium text-neutral-700 outline-none max-w-[180px]">
+                <option value="Semua Lokasi" ${state.locationFilter === 'Semua Lokasi' ? 'selected' : ''}>Semua Lokasi Tel-U</option>
+                <optgroup label="Gedung Kampus Tel-U">
+                  ${TELU_BUILDINGS.map(b => `<option value="${b}" ${state.locationFilter === b ? 'selected' : ''}>${b}</option>`).join('')}
+                </optgroup>
+                <optgroup label="Area Parkiran Tel-U">
+                  ${TELU_PARKINGS.map(p => `<option value="${p}" ${state.locationFilter === p ? 'selected' : ''}>${p}</option>`).join('')}
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <!-- Feed Area -->
+          <div id="feed-area">
+            ${renderFeedAreaHtml(filtered)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFeedAreaHtml(list) {
+      if (list.length === 0) {
+        return `
+          <div class="py-16 text-center rounded-2xl border border-dashed border-neutral-200">
+            <p class="text-sm font-semibold text-neutral-900">Tidak ada laporan yang cocok</p>
+            <p class="text-xs text-neutral-500 mt-1 mb-4">Coba ubah kata kunci pencarian atau filter gedung/parkiran kampus.</p>
+            <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-medium">Reset semua filter</button>
+          </div>
+        `;
+      }
+      if (state.viewMode === 'list') {
+        return `
+          <div class="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden">
+            ${list.map((item, idx) => renderTableRow(item, idx)).join('')}
+          </div>
+        `;
+      }
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          ${list.map((item, idx) => renderGridCard(item, idx, false)).join('')}
+        </div>
+      `;
+    }
+
+    function renderFeedArea() {
+      const area = document.getElementById('feed-area');
+      if (!area) return;
+      area.innerHTML = renderFeedAreaHtml(getFilteredItems());
+    }
+
+    function handleSearch(val) {
+      state.search = val;
+      renderFeedArea();
+    }
+
+    function clearSearch() {
+      state.search = '';
+      renderViewContent();
+    }
+
+    function setStatusFilter(st) {
+      state.statusFilter = st;
+      renderViewContent();
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      renderViewContent();
+    }
+
+    function resetAllFilters() {
+      state.search = '';
+      state.statusFilter = 'Semua';
+      state.categoryFilter = 'Semua Kategori';
+      state.locationFilter = 'Semua Lokasi';
+      syncSidebarAndNav();
+      renderViewContent();
+    }
+
+    function renderLaporanSaya() {
+      const myItems = state.items.filter(i => i.isMine);
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 border-b border-neutral-200/80">
+            <div>
+              <h1 class="text-2xl font-bold tracking-[-0.025em] text-neutral-900">Laporan Saya</h1>
+              <p class="text-sm text-neutral-500 mt-1">Pantau dan perbarui status laporan yang kamu buat.</p>
+            </div>
+            <button onclick="openCreateModal('Dicari')" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-brand hover:bg-brandHover text-white text-xs font-semibold transition-colors">
+              + Buat Laporan
+            </button>
+          </div>
+
+          ${myItems.length > 0 ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${myItems.map((item, idx) => renderGridCard(item, idx, true)).join('')}
+            </div>
+          ` : `
+            <div class="py-16 text-center rounded-2xl border border-dashed border-neutral-200">
+              <p class="text-sm font-semibold text-neutral-900">Belum ada laporan buatanmu</p>
+              <p class="text-xs text-neutral-500 mt-1 mb-4">Laporan kehilangan atau temuan yang kamu buat akan tampil di sini.</p>
+              <button onclick="openCreateModal('Dicari')" class="px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-medium">Buat laporan pertama</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderTersimpan() {
+      const saved = state.items.filter(i => state.savedIds.includes(i.id));
+      return `
+        <div class="space-y-6">
+          <div class="pb-5 border-b border-neutral-200/80">
+            <h1 class="text-2xl font-bold tracking-[-0.025em] text-neutral-900">Laporan Tersimpan</h1>
+            <p class="text-sm text-neutral-500 mt-1">Daftar barang yang kamu tandai untuk dipantau kembali.</p>
+          </div>
+
+          ${saved.length > 0 ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${saved.map((item, idx) => renderGridCard(item, idx, false)).join('')}
+            </div>
+          ` : `
+            <div class="py-16 text-center rounded-2xl border border-dashed border-neutral-200">
+              <p class="text-sm font-semibold text-neutral-900">Belum ada laporan tersimpan</p>
+              <p class="text-xs text-neutral-500 mt-1 mb-4">Klik ikon bookmark di pojok kanan foto barang untuk menyimpannya di sini.</p>
+              <button onclick="switchView('beranda')" class="px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-medium">Jelajahi Papan</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderPosKeamanan() {
+      return `
+        <div class="space-y-6 max-w-4xl">
+          <div class="pb-5 border-b border-neutral-200/80">
+            <h1 class="text-2xl font-bold tracking-[-0.025em] text-neutral-900">Pos Keamanan &amp; Drop-Box</h1>
+            <p class="text-sm text-neutral-500 mt-1">Titik resmi penitipan dan pengambilan barang temuan area Telkom University.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${SECURITY_POSTS.map((post, idx) => `
+              <div style="animation-delay:${idx * 40}ms" class="fade-up rounded-2xl border border-neutral-200/80 hover:border-neutral-300 bg-white p-5 flex flex-col justify-between gap-4 transition-all">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-700">${post.code}</span>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${post.hours}
+                    </span>
+                  </div>
+                  <h3 class="text-[15px] font-semibold text-neutral-900">${post.name}</h3>
+                  <p class="text-xs text-neutral-500 mt-0.5">${post.building}</p>
+                  <p class="text-[13px] text-neutral-600 mt-3 leading-relaxed">${post.desc}</p>
+                </div>
+
+                <div class="pt-3.5 border-t border-neutral-100 flex items-center justify-between gap-3">
+                  <span class="font-mono text-xs font-semibold text-neutral-900">${post.phone}</span>
+                  <button onclick="copyText('${post.phone}', 'Nomor ${post.phone} disalin')" class="px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-xs font-medium text-neutral-800 transition-colors">
+                    Salin nomor
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderViewContent() {
+      const canvas = document.getElementById('main-canvas');
+      if (state.currentView === 'beranda') canvas.innerHTML = renderBeranda();
+      else if (state.currentView === 'laporan-saya') canvas.innerHTML = renderLaporanSaya();
+      else if (state.currentView === 'tersimpan') canvas.innerHTML = renderTersimpan();
+      else if (state.currentView === 'pos-keamanan') canvas.innerHTML = renderPosKeamanan();
+    }
+
+    // ==========================================
+    // 8. OWNER ACTIONS
+    // ==========================================
+    function toggleOwnerStatus(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.status = item.status === 'Selesai' ? 'Dicari' : 'Selesai';
+      showToast(item.status === 'Selesai' ? 'Ditandai selesai' : 'Laporan dibuka kembali');
+      renderViewContent();
+      syncSidebarAndNav();
+    }
+
+    function deleteReport(id) {
+      const card = document.getElementById(`card-${id}`);
+      if (card) {
+        card.classList.add('card-removing');
+        setTimeout(() => {
+          state.items = state.items.filter(i => i.id !== id);
+          state.savedIds = state.savedIds.filter(s => s !== id);
+          showToast('Laporan dihapus');
+          renderViewContent();
+          syncSidebarAndNav();
+        }, 220);
+      } else {
+        state.items = state.items.filter(i => i.id !== id);
+        renderViewContent();
+        syncSidebarAndNav();
+      }
+    }
+
+    // ==========================================
+    // 9. SLIDE-OVER DETAIL DRAWER
+    // ==========================================
+    function openDetailDrawer(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      state.activeItemId = id;
+      state.claimBoxOpen = false;
+      state.isTypingReply = false;
+
+      if (!state.chats[id]) {
+        state.chats[id] = [
+          { sender: 'other', text: `Halo! Ini terkait laporan #${item.id} (${item.title}). Ada info atau mau konfirmasi ciri barangnya?`, time: 'Baru saja' }
+        ];
+      }
+
+      renderDetailDrawerContent();
+
+      const root = document.getElementById('detail-drawer-root');
+      const backdrop = document.getElementById('detail-backdrop');
+      const panel = document.getElementById('detail-panel');
+
+      root.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          backdrop.classList.add('open');
+          panel.classList.add('open');
+        });
+      });
+    }
+
+    function closeDetailDrawer() {
+      const root = document.getElementById('detail-drawer-root');
+      const backdrop = document.getElementById('detail-backdrop');
+      const panel = document.getElementById('detail-panel');
+
+      backdrop.classList.remove('open');
+      panel.classList.remove('open');
+
+      setTimeout(() => {
+        root.classList.add('hidden');
+        document.body.style.overflow = '';
+        state.activeItemId = null;
+      }, 320);
+    }
+
+    function renderDetailDrawerContent() {
+      const item = state.items.find(i => i.id === state.activeItemId);
+      if (!item) return;
+      const messages = state.chats[item.id] || [];
+      const isFound = item.status === 'Ditemukan';
+      const isDone = item.status === 'Selesai';
+      const quickReplies = isFound
+        ? ['Halo, barangnya masih ada?', 'Bisa ambil di Pos Satpam?', 'Ciri-cirinya sesuai milik saya']
+        : ['Halo, saya sepertinya lihat barang ini', 'Sudah cek ke Pos Keamanan?', 'Bisa share ciri khususnya?'];
+
+      const panel = document.getElementById('detail-panel');
+      panel.innerHTML = `
+        <div class="shrink-0 px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            ${renderStatusBadge(item.status)}
+            <span class="font-mono text-xs text-neutral-400">#${item.id}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="copyText('[FindIt Campus #${item.id}] ${item.status}: ${item.title} di ${item.location}', 'Info laporan disalin')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 transition-colors">
+              Bagikan
+            </button>
+            <button onclick="closeDetailDrawer()" class="w-8 h-8 rounded-lg hover:bg-neutral-100 flex items-center justify-center text-neutral-500 transition-colors" aria-label="Tutup">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="drawer-scroll" class="flex-1 overflow-y-auto no-scrollbar p-5 space-y-5">
+          <div class="aspect-[16/10] rounded-2xl overflow-hidden bg-neutral-100">
+            ${renderImg(item.img, item.title)}
+          </div>
+
+          <div>
+            <h2 class="text-lg font-bold tracking-[-0.02em] text-neutral-900">${item.title}</h2>
+            <p class="text-[13px] text-neutral-600 mt-1.5 leading-relaxed">${item.description}</p>
+          </div>
+
+          <!-- Status Stepper -->
+          <div class="flex items-center justify-between text-[11px] font-medium px-1">
+            <div class="flex items-center gap-1.5 text-neutral-900">
+              <span class="w-2 h-2 rounded-full bg-neutral-900"></span>Dilaporkan
+            </div>
+            <div class="flex-1 h-px mx-2 ${isDone ? 'bg-emerald-500' : 'bg-neutral-200'}"></div>
+            <div class="flex items-center gap-1.5 ${isDone ? 'text-neutral-900' : 'text-neutral-400'}">
+              <span class="w-2 h-2 rounded-full ${isDone ? 'bg-emerald-500' : 'bg-neutral-300'}"></span>Verifikasi
+            </div>
+            <div class="flex-1 h-px mx-2 ${isDone ? 'bg-emerald-500' : 'bg-neutral-200'}"></div>
+            <div class="flex items-center gap-1.5 ${isDone ? 'text-emerald-700' : 'text-neutral-400'}">
+              <span class="w-2 h-2 rounded-full ${isDone ? 'bg-emerald-500' : 'bg-neutral-300'}"></span>Dikembalikan
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 p-4 rounded-xl bg-neutral-50 border border-neutral-100 text-xs">
+            <div>
+              <span class="block text-[11px] text-neutral-400">Lokasi</span>
+              <span class="font-semibold text-neutral-900 block mt-0.5">${item.location}</span>
+              <span class="text-neutral-500 block mt-0.5">${item.specificLocation}</span>
+            </div>
+            <div>
+              <span class="block text-[11px] text-neutral-400">Pelapor &amp; Waktu</span>
+              <span class="font-semibold text-neutral-900 block mt-0.5">${item.reporter}</span>
+              <span class="text-neutral-500 block mt-0.5">${item.faculty} · ${item.dateStr}</span>
+            </div>
+          </div>
+
+          ${!isDone ? `
+            <div class="space-y-3">
+              <button onclick="toggleClaimBox()" class="w-full py-2.5 px-4 rounded-xl bg-brand hover:bg-brandHover active:scale-[0.99] text-white text-xs font-semibold shadow-xs transition-all">
+                ${isFound ? 'Ajukan Klaim Barang Ini' : 'Saya Menemukan Barang Ini'}
+              </button>
+
+              <div id="claim-expand" class="expand-grid ${state.claimBoxOpen ? 'open' : ''}">
+                <div class="expand-inner">
+                  <form onsubmit="submitInlineClaim(event, '${item.id}')" class="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-3">
+                    <p class="text-xs font-semibold text-neutral-900">${isFound ? 'Verifikasi Ciri Khusus' : 'Konfirmasi Penemuan'}</p>
+                    <input type="text" required placeholder="${isFound ? 'Sebutkan ciri khusus / isi barang...' : 'Di mana kamu menemukan atau menitipkan barang ini?'}" class="w-full px-3.5 py-2 rounded-lg bg-white border border-neutral-200 text-xs text-neutral-900 outline-none focus:border-neutral-400" />
+                    <div class="flex items-center justify-end gap-2">
+                      <button type="button" onclick="toggleClaimBox()" class="px-3 py-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-800">Batal</button>
+                      <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors">Konfirmasi &amp; Selesai</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100 text-xs font-medium text-emerald-800 text-center">
+              Barang ini telah diverifikasi dan berhasil dikembalikan ke pemiliknya.
+            </div>
+          `}
+
+          <!-- Direct Chat -->
+          <div class="pt-4 border-t border-neutral-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold text-neutral-900">Pesan Langsung</h3>
+              <span class="text-[11px] text-neutral-400">Balasan cepat aktif</span>
+            </div>
+
+            <div class="space-y-2.5">
+              ${messages.map(m => `
+                <div class="flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${m.sender === 'me' ? 'bg-neutral-900 text-white rounded-br-sm' : 'bg-neutral-100 text-neutral-800 rounded-bl-sm'}">
+                    <p>${m.text}</p>
+                    <span class="block text-[10px] mt-1 ${m.sender === 'me' ? 'text-white/55 text-right' : 'text-neutral-400'}">${m.time}</span>
+                  </div>
+                </div>
+              `).join('')}
+
+              ${state.isTypingReply ? `
+                <div class="flex justify-start">
+                  <div class="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-neutral-100 flex items-center gap-1">
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-neutral-400"></span>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${quickReplies.map(qr => `
+                <button type="button" onclick="dispatchChatMessage('${item.id}', '${qr}')" class="px-2.5 py-1 rounded-lg bg-white border border-neutral-200 hover:border-neutral-400 text-[11px] text-neutral-600 hover:text-neutral-900 transition-colors">
+                  ${qr}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="sendDrawerChat(event, '${item.id}')" class="shrink-0 p-3.5 border-t border-neutral-100 bg-white flex items-center gap-2">
+          <input id="drawer-chat-input" type="text" required placeholder="Tulis pesan ke ${item.reporter.split(' ')[0]}..." class="flex-1 px-3.5 py-2 rounded-xl bg-neutral-100 focus:bg-white border border-transparent focus:border-neutral-300 text-xs text-neutral-900 outline-none transition-all" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium shrink-0 transition-colors">Kirim</button>
+        </form>
+      `;
+    }
+
+    function toggleClaimBox() {
+      state.claimBoxOpen = !state.claimBoxOpen;
+      const el = document.getElementById('claim-expand');
+      if (el) el.classList.toggle('open', state.claimBoxOpen);
+    }
+
+    function submitInlineClaim(e, id) {
+      e.preventDefault();
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.status = 'Selesai';
+      state.claimBoxOpen = false;
+      renderDetailDrawerContent();
+      renderViewContent();
+      syncSidebarAndNav();
+      showToast('Verifikasi berhasil & laporan selesai');
+    }
+
+    function sendDrawerChat(e, id) {
+      e.preventDefault();
+      const input = document.getElementById('drawer-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      dispatchChatMessage(id, text);
+    }
+
+    function dispatchChatMessage(id, text) {
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.chats[id].push({ sender: 'me', text, time });
+      state.isTypingReply = true;
+      renderDetailDrawerContent();
+      scrollDrawerBottom();
+
+      setTimeout(() => {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        state.isTypingReply = false;
+        state.chats[id].push({
+          sender: 'other',
+          text: `Siap, makasih kabarnya! Kita bisa janjian di sekitar ${item.location} atau aku titipkan di Pos Keamanan terdekat biar aman ya.`,
+          time
+        });
+        if (state.activeItemId === id) {
+          renderDetailDrawerContent();
+          scrollDrawerBottom();
+        }
+      }, 800);
+    }
+
+    function scrollDrawerBottom() {
+      const box = document.getElementById('drawer-scroll');
+      if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    }
+
+    // ==========================================
+    // 10. CREATE REPORT MODAL
+    // ==========================================
+    function openCreateModal(initialType = 'Dicari') {
+      state.createType = initialType;
+      state.createPhoto = PHOTO_PRESETS[0].url;
+
+      const panel = document.getElementById('create-panel');
+      panel.innerHTML = `
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-lg font-bold tracking-[-0.02em] text-neutral-900">Buat Laporan Baru</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Isi detail singkat agar barang cepat dikenali.</p>
+          </div>
+          <button onclick="closeCreateModal()" class="w-8 h-8 rounded-lg hover:bg-neutral-100 flex items-center justify-center text-neutral-500 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <form onsubmit="submitNewReport(event)" class="space-y-4">
+          <div class="grid grid-cols-2 p-1 rounded-xl bg-neutral-100">
+            <button type="button" data-ctype="Dicari" onclick="setCreateType('Dicari')" class="ctype-btn py-2 rounded-lg text-xs font-semibold transition-all ${state.createType === 'Dicari' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500'}">Kehilangan (Dicari)</button>
+            <button type="button" data-ctype="Ditemukan" onclick="setCreateType('Ditemukan')" class="ctype-btn py-2 rounded-lg text-xs font-semibold transition-all ${state.createType === 'Ditemukan' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500'}">Menemukan Barang</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-neutral-700 mb-1.5">Nama Barang</label>
+              <input id="c-title" type="text" required placeholder="Misal: Kunci Motor Honda / KTM" class="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-neutral-400 text-xs text-neutral-900 outline-none transition-all" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-neutral-700 mb-1.5">Kategori Barang</label>
+              <select id="c-cat" class="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 border border-neutral-200 text-xs text-neutral-900 outline-none">
+                ${CATEGORIES.filter(c => c !== 'Semua Kategori').map(c => `<option value="${c}">${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-neutral-700 mb-1.5">Lokasi Gedung / Parkiran Tel-U</label>
+              <select id="c-loc" class="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 border border-neutral-200 text-xs text-neutral-900 outline-none">
+                <optgroup label="Gedung Kuliah &amp; Fasilitas Tel-U">
+                  ${TELU_BUILDINGS.map(b => `<option value="${b}">${b}</option>`).join('')}
+                </optgroup>
+                <optgroup label="Area Parkiran Tel-U">
+                  ${TELU_PARKINGS.map(p => `<option value="${p}">${p}</option>`).join('')}
+                </optgroup>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-neutral-700 mb-1.5">Nama Pelapor</label>
+              <input id="c-name" type="text" required placeholder="Misal: Raka Pratama" class="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-neutral-400 text-xs text-neutral-900 outline-none transition-all" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-neutral-700 mb-1.5">Ciri-Ciri &amp; Kronologi</label>
+            <textarea id="c-desc" rows="2" required placeholder="Jelaskan warna, stiker, atau titik spesifik..." class="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 focus:bg-white border border-neutral-200 focus:border-neutral-400 text-xs text-neutral-900 outline-none transition-all"></textarea>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200/80 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-neutral-700">Foto Barang</span>
+              <label class="text-xs font-medium text-brand hover:underline cursor-pointer">
+                Upload dari perangkat
+                <input type="file" accept="image/*" onchange="handleLocalPhoto(event)" class="hidden" />
+              </label>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-16 h-12 rounded-lg overflow-hidden border border-neutral-200 bg-white shrink-0">
+                <img id="c-photo-preview" src="${state.createPhoto}" class="w-full h-full object-cover" />
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                ${PHOTO_PRESETS.map(p => `
+                  <button type="button" onclick="selectPreset('${p.url}')" class="w-10 h-10 rounded-lg overflow-hidden border border-neutral-200 hover:border-neutral-900 shrink-0 transition-colors" title="${p.label}">
+                    <img src="${p.url}" class="w-full h-full object-cover" />
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-neutral-500 hover:text-neutral-900">Batal</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand hover:bg-brandHover text-white text-xs font-semibold shadow-xs transition-colors">
+              Publikasikan
+            </button>
+          </div>
+        </form>
+      `;
+
+      const root = document.getElementById('create-modal-root');
+      const backdrop = document.getElementById('create-backdrop');
+      const modalPanel = document.getElementById('create-panel');
+
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          backdrop.classList.add('open');
+          modalPanel.classList.add('open');
+        });
+      });
+    }
+
+    function setCreateType(type) {
+      state.createType = type;
+      document.querySelectorAll('.ctype-btn').forEach(btn => {
+        const active = btn.dataset.ctype === type;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-neutral-900', active);
+        btn.classList.toggle('shadow-xs', active);
+        btn.classList.toggle('text-neutral-500', !active);
+      });
+    }
+
+    function selectPreset(url) {
+      state.createPhoto = url;
+      const prev = document.getElementById('c-photo-preview');
+      if (prev) prev.src = url;
+    }
+
+    function handleLocalPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.createPhoto = ev.target.result;
+        const prev = document.getElementById('c-photo-preview');
+        if (prev) prev.src = ev.target.result;
+        showToast('Foto barang berhasil dimuat');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function closeCreateModal() {
+      const root = document.getElementById('create-modal-root');
+      const backdrop = document.getElementById('create-backdrop');
+      const modalPanel = document.getElementById('create-panel');
+
+      backdrop.classList.remove('open');
+      modalPanel.classList.remove('open');
+
+      setTimeout(() => {
+        root.classList.add('hidden');
+        root.classList.remove('flex');
+        document.body.style.overflow = '';
+      }, 250);
+    }
+
+    function submitNewReport(e) {
+      e.preventDefault();
+      const loc = document.getElementById('c-loc').value;
+      const newId = 'FI-' + (210 + state.items.length);
+      const newItem = {
+        id: newId,
+        status: state.createType,
+        title: document.getElementById('c-title').value.trim(),
+        category: document.getElementById('c-cat').value,
+        location: loc,
+        code: LOCATION_CODES[loc] || 'KAMPUS',
+        specificLocation: `Area ${loc}`,
+        timeAgo: 'Baru saja',
+        dateStr: '14 Des · Baru saja',
+        description: document.getElementById('c-desc').value.trim(),
+        reporter: document.getElementById('c-name').value.trim(),
+        faculty: 'Mahasiswa Aktif',
+        img: state.createPhoto,
+        isMine: true
+      };
+
+      state.items.unshift(newItem);
+      closeCreateModal();
+
+      setTimeout(() => {
+        if (state.currentView !== 'beranda') {
+          switchView('beranda');
+        } else {
+          renderViewContent();
+          syncSidebarAndNav();
+        }
+        showToast(`Laporan #${newId} dipublikasikan`);
+      }, 220);
+    }
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        const searchEl = document.getElementById('workspace-search');
+        if (searchEl) searchEl.focus();
+      }
+      if (e.key === 'Escape') {
+        if (!document.getElementById('create-modal-root').classList.contains('hidden')) closeCreateModal();
+        else if (!document.getElementById('detail-drawer-root').classList.contains('hidden')) closeDetailDrawer();
+        else if (state.helperOpen) toggleFloatingHelper(false);
+      }
+    });
+
+    // ==========================================
+    // 11. INIT
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderViewContent();
+      syncSidebarAndNav();
+      renderFloatingHelper(false);
+      syncHelperVisibility();
+    });
+  </script>
+</body>
+</html>
